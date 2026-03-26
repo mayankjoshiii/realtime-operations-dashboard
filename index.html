@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Operations Analytics Dashboard</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #0a0a1a 0%, #0f172a 100%);
+            color: #e5e7eb;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1920px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+        }
+
+        .header h1 {
+            font-size: 2em;
+            font-weight: 700;
+            color: #f1f5f9;
+            letter-spacing: -0.5px;
+        }
+
+        .live-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.5);
+            border-radius: 6px;
+            font-weight: 600;
+            color: #10b981;
+            animation: pulse-glow 2s infinite;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: pulse-dot 1.5s infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 #10b981; }
+            50% { opacity: 0.8; }
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 10px rgba(16, 185, 129, 0.2); }
+            50% { box-shadow: 0 0 20px rgba(16, 185, 129, 0.4); }
+        }
+
+        /* KPI Ticker */
+        .kpi-section {
+            margin-bottom: 30px;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .kpi-card {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 8px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card:hover {
+            border-color: rgba(245, 158, 11, 0.5);
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.1);
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .kpi-label {
+            font-size: 0.85em;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .kpi-value {
+            font-size: 2em;
+            font-weight: 700;
+            color: #f1f5f9;
+            margin-bottom: 8px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .kpi-delta {
+            font-size: 0.9em;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .delta-up {
+            color: #10b981;
+        }
+
+        .delta-down {
+            color: #ef4444;
+        }
+
+        .delta-neutral {
+            color: #64748b;
+        }
+
+        /* Charts Section */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .chart-container {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 8px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .chart-container:hover {
+            border-color: rgba(245, 158, 11, 0.3);
+        }
+
+        .chart-title {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #f1f5f9;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+        }
+
+        .plotly-graph-div {
+            width: 100% !important;
+        }
+
+        /* Alerts and Tables */
+        .alerts-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .alert-feed {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 8px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .alert-feed-title {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #f1f5f9;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+        }
+
+        .alert-list {
+            max-height: 400px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column-reverse;
+        }
+
+        .alert-item {
+            padding: 12px;
+            margin-bottom: 8px;
+            border-left: 3px solid;
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 4px;
+            font-size: 0.9em;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .alert-critical {
+            border-color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+            color: #fca5a5;
+        }
+
+        .alert-warning {
+            border-color: #f59e0b;
+            background: rgba(245, 158, 11, 0.1);
+            color: #fcd34d;
+        }
+
+        .alert-info {
+            border-color: #3b82f6;
+            background: rgba(59, 130, 246, 0.1);
+            color: #93c5fd;
+        }
+
+        .alert-timestamp {
+            font-size: 0.8em;
+            opacity: 0.7;
+            margin-top: 4px;
+        }
+
+        /* Table */
+        .table-container {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 8px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .table-title {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #f1f5f9;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+        }
+
+        th {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+            color: #94a3b8;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.8em;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        th:hover {
+            color: #cbd5e1;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+        }
+
+        tr:hover {
+            background: rgba(148, 163, 184, 0.05);
+        }
+
+        .rank {
+            color: #f59e0b;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .metric-positive {
+            color: #10b981;
+        }
+
+        .metric-negative {
+            color: #ef4444;
+        }
+
+        .sparkline-cell {
+            max-width: 80px;
+            height: 30px;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #64748b;
+            border-top: 1px solid rgba(148, 163, 184, 0.1);
+            font-size: 0.9em;
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.3);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.5);
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .alerts-section {
+                grid-template-columns: 1fr;
+            }
+
+            .kpi-grid {
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .header h1 {
+                font-size: 1.5em;
+            }
+
+            .kpi-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .container {
+                padding: 10px;
+            }
+
+            .chart-container,
+            .kpi-card,
+            .alert-feed,
+            .table-container {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>Real-Time Operations Analytics</h1>
+            <div class="live-indicator">
+                <div class="live-dot"></div>
+                <span>LIVE</span>
+            </div>
+        </div>
+
+        <!-- KPI Ticker -->
+        <div class="kpi-section">
+            <div class="kpi-grid" id="kpiGrid"></div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-grid">
+            <div class="chart-container">
+                <div class="chart-title">📊 Real-Time Orders Stream</div>
+                <div id="ordersChart" class="plotly-graph-div"></div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">🌍 Geographic Heatmap</div>
+                <div id="geoChart" class="plotly-graph-div"></div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">⚙️ System Health Monitor</div>
+                <div id="healthChart" class="plotly-graph-div"></div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">💰 Revenue by Channel</div>
+                <div id="revenueChart" class="plotly-graph-div"></div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">🔗 Conversion Funnel</div>
+                <div id="funnelChart" class="plotly-graph-div"></div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">🔥 Hourly Activity Heatmap</div>
+                <div id="heatmapChart" class="plotly-graph-div"></div>
+            </div>
+        </div>
+
+        <!-- Alerts and Table -->
+        <div class="alerts-section">
+            <div class="alert-feed">
+                <div class="alert-feed-title">🚨 Alert Feed</div>
+                <div class="alert-list" id="alertFeed"></div>
+            </div>
+
+            <div class="table-container">
+                <div class="table-title">🏆 Top Products</div>
+                <table id="productsTable">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Product Name</th>
+                            <th>Orders</th>
+                            <th>Revenue</th>
+                            <th>Growth %</th>
+                            <th>Trend</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productsTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        Built by Mayank Joshi | MSc Business Analytics | <a href="https://github.com/mayankjoshiii" style="color: #f59e0b; text-decoration: none;">GitHub</a>
+    </div>
+
+    <script>
+        // ==================== DATA GENERATION ====================
+        const dataStore = {
+            ordersPerMinute: [],
+            systemHealth: {
+                apiLatency: [],
+                cpuUsage: [],
+                memoryUsage: [],
+                dbQueryTime: []
+            },
+            revenueChannels: { web: 0, mobile: 0, api: 0, instore: 0 },
+            alerts: [],
+            geoData: {},
+            products: [],
+            heatmapData: null,
+            funnelData: null,
+            kpis: {
+                ordersPerHour: 0,
+                revenueToday: 0,
+                avgResponseTime: 0,
+                errorRate: 0,
+                activeUsers: 0,
+                slaCompliance: 0
+            },
+            previousKpis: {}
+        };
+
+        // Initialize data
+        function initializeData() {
+            const now = new Date();
+
+            // 60 minutes of order data
+            for (let i = 59; i >= 0; i--) {
+                const time = new Date(now.getTime() - i * 60000);
+                const baseOrders = 120 + Math.sin(i / 10) * 40 + Math.random() * 30;
+                dataStore.ordersPerMinute.push({
+                    time: time,
+                    orders: Math.max(80, Math.round(baseOrders))
+                });
+            }
+
+            // System health data
+            for (let i = 0; i < 60; i++) {
+                dataStore.systemHealth.apiLatency.push(150 + Math.random() * 100);
+                dataStore.systemHealth.cpuUsage.push(30 + Math.random() * 50);
+                dataStore.systemHealth.memoryUsage.push(40 + Math.random() * 40);
+                dataStore.systemHealth.dbQueryTime.push(50 + Math.random() * 80);
+            }
+
+            // Geo data (UK regions)
+            dataStore.geoData = {
+                'London': 4500,
+                'Manchester': 2800,
+                'Birmingham': 2400,
+                'Leeds': 2000,
+                'Glasgow': 1800,
+                'Edinburgh': 1600,
+                'Bristol': 1400,
+                'Liverpool': 1200,
+                'Sheffield': 1100,
+                'York': 800,
+                'Bath': 600,
+                'Cambridge': 700,
+                'Oxford': 750,
+                'France': 1200,
+                'Germany': 1100,
+                'Spain': 900
+            };
+
+            // Products
+            const productNames = [
+                'Premium Analytics Suite', 'Cloud Storage Pro', 'API Gateway',
+                'Real-Time Dashboard', 'Data Pipeline Manager', 'Security Vault',
+                'Performance Monitor', 'Automation Engine', 'Integration Hub', 'Mobile SDK'
+            ];
+            dataStore.products = productNames.map((name, idx) => ({
+                name,
+                orders: 1000 - idx * 80 + Math.random() * 100,
+                revenue: 15000 - idx * 1200 + Math.random() * 800,
+                growth: (Math.random() * 40 - 10)
+            }));
+
+            // Heatmap data (24 hours × 7 days)
+            const heatmapMatrix = [];
+            for (let day = 0; day < 7; day++) {
+                const dayData = [];
+                for (let hour = 0; hour < 24; hour++) {
+                    const baseValue = hour >= 9 && hour <= 18 ? 200 : 80;
+                    dayData.push(baseValue + Math.random() * 100);
+                }
+                heatmapMatrix.push(dayData);
+            }
+            dataStore.heatmapData = heatmapMatrix;
+
+            // Funnel data
+            dataStore.funnelData = {
+                visitors: 50000,
+                cart: 12500,
+                checkout: 5000,
+                payment: 4200,
+                confirmation: 3990
+            };
+
+            // Revenue channels
+            dataStore.revenueChannels = {
+                web: 45000 + Math.random() * 10000,
+                mobile: 32000 + Math.random() * 8000,
+                api: 18000 + Math.random() * 5000,
+                instore: 15000 + Math.random() * 4000
+            };
+
+            updateKPIs();
+        }
+
+        // ==================== KPI UPDATES ====================
+        function updateKPIs() {
+            dataStore.previousKpis = { ...dataStore.kpis };
+
+            const ordersThisHour = dataStore.ordersPerMinute.slice(-60).reduce((a, b) => a + b.orders, 0);
+            dataStore.kpis.ordersPerHour = ordersThisHour;
+
+            const totalRevenue = Object.values(dataStore.revenueChannels).reduce((a, b) => a + b, 0);
+            dataStore.kpis.revenueToday = totalRevenue;
+
+            const avgLatency = dataStore.systemHealth.apiLatency.slice(-10).reduce((a, b) => a + b) / 10;
+            dataStore.kpis.avgResponseTime = Math.round(avgLatency);
+
+            const errorRate = 0.5 + Math.random() * 2.5 + (Math.random() > 0.95 ? 3 : 0);
+            dataStore.kpis.errorRate = Math.min(errorRate, 8).toFixed(2);
+
+            dataStore.kpis.activeUsers = 2400 + Math.floor(Math.random() * 1000);
+
+            const sla = Math.max(95, 99.5 - Math.random() * 3);
+            dataStore.kpis.slaCompliance = sla.toFixed(2);
+
+            renderKPIs();
+        }
+
+        function renderKPIs() {
+            const kpiConfig = [
+                {
+                    label: 'Orders/Hour',
+                    key: 'ordersPerHour',
+                    suffix: '',
+                    format: 'number'
+                },
+                {
+                    label: 'Revenue Today',
+                    key: 'revenueToday',
+                    prefix: '£',
+                    format: 'currency'
+                },
+                {
+                    label: 'Avg Response Time',
+                    key: 'avgResponseTime',
+                    suffix: 'ms',
+                    format: 'number',
+                    threshold: 500
+                },
+                {
+                    label: 'Error Rate',
+                    key: 'errorRate',
+                    suffix: '%',
+                    format: 'decimal',
+                    threshold: 2
+                },
+                {
+                    label: 'Active Users',
+                    key: 'activeUsers',
+                    suffix: '',
+                    format: 'number'
+                },
+                {
+                    label: 'SLA Compliance',
+                    key: 'slaCompliance',
+                    suffix: '%',
+                    format: 'decimal'
+                }
+            ];
+
+            const grid = document.getElementById('kpiGrid');
+            grid.innerHTML = kpiConfig.map(config => {
+                const current = dataStore.kpis[config.key];
+                const previous = dataStore.previousKpis[config.key] || current;
+                const delta = current - previous;
+                const deltaDir = delta > 0.1 ? 'up' : delta < -0.1 ? 'down' : 'neutral';
+                const deltaSymbol = deltaDir === 'up' ? '↑' : deltaDir === 'down' ? '↓' : '→';
+                const deltaPercent = previous ? Math.abs(((delta / previous) * 100).toFixed(1)) : 0;
+
+                let formattedValue = current;
+                if (config.format === 'currency') {
+                    formattedValue = `£${Math.round(current).toLocaleString()}`;
+                } else if (config.format === 'number') {
+                    formattedValue = Math.round(current).toLocaleString();
+                } else if (config.format === 'decimal') {
+                    formattedValue = current;
+                }
+
+                const isThreshold = config.threshold && current > config.threshold;
+
+                return `
+                    <div class="kpi-card" style="${isThreshold ? 'border-color: rgba(239, 68, 68, 0.5);' : ''}">
+                        <div class="kpi-label">${config.label}</div>
+                        <div class="kpi-value">${config.prefix || ''}${formattedValue}${config.suffix}</div>
+                        <div class="kpi-delta delta-${deltaDir}">
+                            ${deltaSymbol} ${deltaPercent}% from last update
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== CHART RENDERING ====================
+        function renderOrdersChart() {
+            const times = dataStore.ordersPerMinute.map(d => d.time);
+            const orders = dataStore.ordersPerMinute.map(d => d.orders);
+
+            const trace = {
+                x: times,
+                y: orders,
+                fill: 'tozeroy',
+                type: 'scatter',
+                mode: 'lines',
+                name: 'Orders/Min',
+                line: { color: '#f59e0b', width: 2, shape: 'spline' },
+                fillcolor: 'rgba(245, 158, 11, 0.2)',
+                hovertemplate: '<b>%{x|%H:%M}</b><br>Orders: %{y}<extra></extra>'
+            };
+
+            const layout = {
+                plot_bgcolor: 'rgba(30, 41, 59, 0.5)',
+                paper_bgcolor: 'transparent',
+                xaxis: {
+                    showgrid: true,
+                    gridcolor: 'rgba(148, 163, 184, 0.1)',
+                    color: '#94a3b8'
+                },
+                yaxis: {
+                    showgrid: true,
+                    gridcolor: 'rgba(148, 163, 184, 0.1)',
+                    color: '#94a3b8'
+                },
+                margin: { l: 50, r: 30, t: 20, b: 40 },
+                hovermode: 'x unified',
+                height: 300
+            };
+
+            Plotly.react('ordersChart', [trace], layout, { responsive: true, displayModeBar: false });
+        }
+
+        function renderHealthChart() {
+            const indices = Array.from({ length: dataStore.systemHealth.apiLatency.length }, (_, i) => i);
+
+            const traces = [
+                {
+                    x: indices,
+                    y: dataStore.systemHealth.apiLatency,
+                    name: 'API Latency (ms)',
+                    line: { color: '#3b82f6', width: 2 },
+                    hovertemplate: 'API Latency: %{y:.0f}ms<extra></extra>'
+                },
+                {
+                    x: indices,
+                    y: dataStore.systemHealth.cpuUsage,
+                    name: 'CPU Usage (%)',
+                    line: { color: '#f59e0b', width: 2 },
+                    yaxis: 'y2',
+                    hovertemplate: 'CPU: %{y:.0f}%<extra></extra>'
+                },
+                {
+                    x: indices,
+                    y: Array(dataStore.systemHealth.apiLatency.length).fill(500),
+                    name: 'API Threshold',
+                    line: { color: '#ef4444', width: 2, dash: 'dash' },
+                    hovertemplate: 'Threshold: 500ms<extra></extra>'
+                }
+            ];
+
+            const layout = {
+                plot_bgcolor: 'rgba(30, 41, 59, 0.5)',
+                paper_bgcolor: 'transparent',
+                xaxis: {
+                    showgrid: true,
+                    gridcolor: 'rgba(148, 163, 184, 0.1)',
+                    color: '#94a3b8'
+                },
+                yaxis: {
+                    showgrid: true,
+                    gridcolor: 'rgba(148, 163, 184, 0.1)',
+                    color: '#94a3b8',
+                    title: 'Latency (ms)'
+                },
+                yaxis2: {
+                    overlaying: 'y',
+                    side: 'right',
+                    showgrid: false,
+                    color: '#f59e0b',
+                    title: 'CPU (%)'
+                },
+                margin: { l: 60, r: 60, t: 20, b: 40 },
+                hovermode: 'x unified',
+                height: 300,
+                legend: { orientation: 'h', x: 0, y: -0.25 }
+            };
+
+            Plotly.react('healthChart', traces, layout, { responsive: true, displayModeBar: false });
+        }
+
+        function renderRevenueChart() {
+            const channels = Object.keys(dataStore.revenueChannels);
+            const values = Object.values(dataStore.revenueChannels);
+            const colors = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b'];
+
+            const trace = {
+                labels: channels.map(c => c.charAt(0).toUpperCase() + c.slice(1)),
+                values: values,
+                type: 'pie',
+                marker: { colors: colors },
+                textposition: 'inside',
+                textinfo: 'label+percent',
+                hovertemplate: '<b>%{label}</b><br>£%{value:,.0f}<br>%{percent}<extra></extra>'
+            };
+
+            const layout = {
+                plot_bgcolor: 'rgba(30, 41, 59, 0.5)',
+                paper_bgcolor: 'transparent',
+                margin: { l: 20, r: 20, t: 20, b: 20 },
+                height: 300,
+                font: { color: '#e5e7eb' }
+            };
+
+            Plotly.react('revenueChart', [trace], layout, { responsive: true, displayModeBar: false });
+        }
+
+        function renderFunnelChart() {
+            const stages = ['Visitors', 'Cart', 'Checkout', 'Payment', 'Confirmation'];
+            const values = Object.values(dataStore.funnelData);
+            const percentages = values.map((v, i) => i === 0 ? 100 : (v / values[0] * 100).toFixed(1));
+
+            const trace = {
+                type: 'funnel',
+                x: stages,
+                y: values,
+                textposition: 'inside',
+                textinfo: 'value+percent',
+                marker: {
+                    color: ['#3b82f6', '#8b5cf6', '#f59e0b', '#10b981', '#06b6d4']
+                },
+                hovertemplate: '<b>%{x}</b><br>Count: %{y:,}<extra></extra>'
+            };
+
+            const layout = {
+                plot_bgcolor: 'rgba(30, 41, 59, 0.5)',
+                paper_bgcolor: 'transparent',
+                margin: { l: 40, r: 40, t: 20, b: 40 },
+                height: 300,
+                font: { color: '#e5e7eb' }
+            };
+
+            Plotly.react('funnelChart', [trace], layout, { responsive: true, displayModeBar: false });
+        }
+
+        function renderHeatmapChart() {
+            const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+            const hours = Array.from({ length: 24 }, (_, i) => `${i.toString().padStart(2, '0')}:00`);
+
+            const trace = {
+                z: dataStore.heatmapData,
+                x: hours,
+                y: days,
+                type: 'heatmap',
+                colorscale: [
+                    [0, '#0f172a'],
+                    [0.5, '#f59e0b'],
+                    [1, '#ef4444']
+                ],
+                hovertemplate: '<b>%{y} %{x}</b><br>Orders: %{z:.0f}<extra></extra>',
+                colorbar: { title: 'Orders' }
+            };
+
+            const layout = {
+                plot_bgcolor: 'rgba(30, 41, 59, 0.5)',
+                paper_bgcolor: 'transparent',
+                xaxis: { side: 'bottom', color: '#94a3b8' },
+                yaxis: { color: '#94a3b8' },
+                margin: { l: 60, r: 60, t: 20, b: 40 },
+                height: 300
+            };
+
+            Plotly.react('heatmapChart', [trace], layout, { responsive: true, displayModeBar: false });
+        }
+
+        function renderGeoChart() {
+            const regions = Object.keys(dataStore.geoData);
+            const values = Object.values(dataStore.geoData);
+
+            // Map regions to ISO codes
+            const regionMap = {
+                'London': 'GBR', 'Manchester': 'GBR', 'Birmingham': 'GBR', 'Leeds': 'GBR',
+                'Glasgow': 'GBR', 'Edinburgh': 'GBR', 'Bristol': 'GBR', 'Liverpool': 'GBR',
+                'Sheffield': 'GBR', 'York': 'GBR', 'Bath': 'GBR', 'Cambridge': 'GBR',
+                'Oxford': 'GBR', 'France': 'FRA', 'Germany': 'DEU', 'Spain': 'ESP'
+            };
+
+            const trace = {
+                type: 'choropleth',
+                locations: regions.map(r => regionMap[r] || 'GBR'),
+                z: values,
+                text: regions,
+                colorscale: 'YlOrRd',
+                hovertemplate: '<b>%{text}</b><br>Orders: %{z:,}<extra></extra>',
+                colorbar: { title: 'Orders' }
+            };
+
+            const layout = {
+                geo: {
+                    scope: 'europe',
+                    showland: true,
+                    landcolor: 'rgba(30, 41, 59, 0.8)',
+                    coastcolor: 'rgba(148, 163, 184, 0.2)',
+                    countrycolor: 'rgba(148, 163, 184, 0.1)',
+                    coastwidth: 1,
+                    countrywidth: 1
+                },
+                plot_bgcolor: 'transparent',
+                paper_bgcolor: 'transparent',
+                margin: { l: 20, r: 20, t: 20, b: 20 },
+                height: 300
+            };
+
+            Plotly.react('geoChart', [trace], layout, { responsive: true, displayModeBar: false });
+        }
+
+        function renderProductsTable() {
+            const sorted = [...dataStore.products].sort((a, b) => b.revenue - a.revenue);
+            const tbody = document.getElementById('productsTableBody');
+
+            tbody.innerHTML = sorted.slice(0, 10).map((product, idx) => {
+                const sparklineHtml = `<svg width="60" height="30" viewBox="0 0 60 30" style="margin: 0; vertical-align: middle;">
+                    <polyline points="${Array.from({length: 20}, (_, i) =>
+                        `${i * 3},${15 - Math.sin(i / 5) * 12 - Math.random() * 5}`
+                    ).join(' ')}"
+                    fill="none" stroke="#10b981" stroke-width="1.5"/>
+                </svg>`;
+
+                return `
+                    <tr>
+                        <td class="rank">#${idx + 1}</td>
+                        <td>${product.name}</td>
+                        <td>${Math.round(product.orders).toLocaleString()}</td>
+                        <td>£${Math.round(product.revenue).toLocaleString()}</td>
+                        <td class="${product.growth >= 0 ? 'metric-positive' : 'metric-negative'}">
+                            ${product.growth > 0 ? '+' : ''}${product.growth.toFixed(1)}%
+                        </td>
+                        <td class="sparkline-cell">${sparklineHtml}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ==================== ALERT SYSTEM ====================
+        function addAlert(message, severity = 'info') {
+            const now = new Date();
+            const timestamp = now.toLocaleTimeString();
+
+            dataStore.alerts.unshift({ message, severity, timestamp });
+            if (dataStore.alerts.length > 20) dataStore.alerts.pop();
+
+            const feed = document.getElementById('alertFeed');
+            const alertClass = `alert-${severity}`;
+            const alertHtml = `
+                <div class="alert-item ${alertClass}">
+                    <div>${message}</div>
+                    <div class="alert-timestamp">${timestamp}</div>
+                </div>
+            `;
+
+            if (feed.firstChild) {
+                feed.insertBefore(document.createRange().createContextualFragment(alertHtml), feed.firstChild);
+            } else {
+                feed.innerHTML = alertHtml;
+            }
+
+            // Keep only last 20
+            while (feed.children.length > 20) {
+                feed.removeChild(feed.lastChild);
+            }
+        }
+
+        // ==================== REAL-TIME UPDATE LOOP ====================
+        function updateRealtimeData() {
+            const now = new Date();
+
+            // Add new order
+            const baseOrders = 120 + Math.sin(now.getHours() / 12) * 40 + Math.random() * 30;
+            const newOrders = Math.max(80, Math.round(baseOrders));
+            dataStore.ordersPerMinute.push({
+                time: now,
+                orders: newOrders
+            });
+            if (dataStore.ordersPerMinute.length > 60) {
+                dataStore.ordersPerMinute.shift();
+            }
+
+            // Update system metrics
+            dataStore.systemHealth.apiLatency.push(150 + Math.random() * 100);
+            dataStore.systemHealth.cpuUsage.push(30 + Math.random() * 50);
+            dataStore.systemHealth.memoryUsage.push(40 + Math.random() * 40);
+            dataStore.systemHealth.dbQueryTime.push(50 + Math.random() * 80);
+
+            dataStore.systemHealth.apiLatency = dataStore.systemHealth.apiLatency.slice(-60);
+            dataStore.systemHealth.cpuUsage = dataStore.systemHealth.cpuUsage.slice(-60);
+            dataStore.systemHealth.memoryUsage = dataStore.systemHealth.memoryUsage.slice(-60);
+            dataStore.systemHealth.dbQueryTime = dataStore.systemHealth.dbQueryTime.slice(-60);
+
+            // Update revenue channels
+            const channelIncrease = {
+                web: (Math.random() - 0.45) * 500,
+                mobile: (Math.random() - 0.45) * 400,
+                api: (Math.random() - 0.45) * 200,
+                instore: (Math.random() - 0.45) * 300
+            };
+
+            Object.keys(dataStore.revenueChannels).forEach(key => {
+                dataStore.revenueChannels[key] += channelIncrease[key];
+                dataStore.revenueChannels[key] = Math.max(0, dataStore.revenueChannels[key]);
+            });
+
+            // Update products
+            dataStore.products.forEach(product => {
+                product.orders += (Math.random() - 0.4) * 50;
+                product.revenue += (Math.random() - 0.4) * 300;
+                product.growth += (Math.random() - 0.5) * 2;
+                product.orders = Math.max(0, product.orders);
+                product.revenue = Math.max(0, product.revenue);
+            });
+
+            // Random alerts
+            if (Math.random() > 0.92) {
+                const alerts = [
+                    { msg: 'API latency spike detected on production', severity: 'warning' },
+                    { msg: 'Error rate exceeded 2% threshold', severity: 'critical' },
+                    { msg: 'Database query time: 450ms (approaching limit)', severity: 'warning' },
+                    { msg: 'SLA compliance dropped to 96.8%', severity: 'warning' },
+                    { msg: 'Memory usage at 78% capacity', severity: 'warning' },
+                    { msg: 'Successful deployment completed: v2.4.1', severity: 'info' },
+                    { msg: 'Cache hit rate improved to 94.2%', severity: 'info' },
+                    { msg: 'High traffic detected from EU region', severity: 'info' }
+                ];
+                const alertData = alerts[Math.floor(Math.random() * alerts.length)];
+                addAlert(alertData.msg, alertData.severity);
+            }
+
+            // Update KPIs and charts
+            updateKPIs();
+            renderOrdersChart();
+            renderHealthChart();
+            renderRevenueChart();
+            renderProductsTable();
+        }
+
+        // ==================== INITIALIZATION ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeData();
+            renderKPIs();
+            renderOrdersChart();
+            renderHealthChart();
+            renderRevenueChart();
+            renderFunnelChart();
+            renderHeatmapChart();
+            renderGeoChart();
+            renderProductsTable();
+
+            addAlert('Dashboard initialized and monitoring active', 'info');
+            addAlert('All systems operational', 'info');
+
+            // Real-time update every 2-3 seconds
+            setInterval(updateRealtimeData, 2500);
+        });
+    </script>
+</body>
+</html>
