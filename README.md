@@ -1,6 +1,8 @@
 # Real-Time Operations Analytics Dashboard
 
-A production-quality, interactive operations command-center dashboard built with Plotly.js. This single-file HTML application simulates real-time streaming data with realistic operational patterns, perfect for demonstrating data visualization and analytics portfolio skills.
+> **Demo on simulated data.** Every number on this dashboard is generated in the browser by a random number generator, so the figures are illustrative. They are not results from real company data or a trained production model. The project shows how the analysis and the interactive visuals work, built as a single HTML file with Plotly.js.
+
+An interactive operations command-center dashboard built with Plotly.js. This single-file HTML application simulates real-time streaming data with realistic operational patterns, perfect for demonstrating data visualization and analytics portfolio skills.
 
 **Live Demo**: Open `index.html` in any modern browser.
 
@@ -259,7 +261,7 @@ This project demonstrates:
 ✅ **JavaScript Expertise**: Vanilla ES6, no frameworks
 ✅ **UX Design**: Command-center aesthetic with interactive elements
 ✅ **Performance**: Efficient rendering and data management
-✅ **Production Quality**: Polished, deployable single-file application
+✅ **Single file**: Polished, deployable single-file demo
 
 ---
 
@@ -307,4 +309,4 @@ For issues, feature requests, or questions:
 
 **Last Updated**: March 2026
 **Version**: 1.0.0
-**Status**: Production Ready
+**Status**: Portfolio demo on simulated data
